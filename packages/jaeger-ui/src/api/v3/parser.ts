@@ -109,7 +109,11 @@ function droppedCountWarnings(span: SpanWire): string[] {
 }
 
 function decodeBase64Bytes(value: string): Uint8Array {
-  const binary = atob(value);
+  // ProtoJSON accepts both the standard and URL-safe alphabets, with or
+  // without padding; atob only takes the standard padded form.
+  let normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+  while (normalized.length % 4 !== 0) normalized += '=';
+  const binary = atob(normalized);
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
   return bytes;

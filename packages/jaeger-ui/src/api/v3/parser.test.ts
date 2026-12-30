@@ -510,6 +510,13 @@ describe('transformOtelTrace', () => {
     });
   });
 
+  it.each(['-w', '-w==', '+w', '+w=='])('decodes bytesValue %s to the same byte', spelling => {
+    const trace = transformOtelTrace(
+      traces([makeSpan({ attributes: [{ key: 'binary', value: { bytesValue: spelling } }] })])
+    )!;
+    expect(trace.spans[0].attributes.getValue('binary')).toEqual(new Uint8Array([0xfb]));
+  });
+
   it('maps the trace state and the flags, and leaves both undefined when the span has neither', () => {
     const trace = transformOtelTrace(
       traces([

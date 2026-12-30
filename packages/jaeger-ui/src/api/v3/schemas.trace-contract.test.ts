@@ -254,5 +254,12 @@ describe('AnyValue recursive one-of', () => {
   it('rejects malformed base64 bytesValue', () => {
     expect(() => refinedAnyValue.parse({ bytesValue: '%%%' })).toThrow(z.ZodError);
     expect(() => refinedAnyValue.parse({ bytesValue: 'AQID' })).not.toThrow();
+    // ProtoJSON accepts both alphabets, with or without padding.
+    expect(() => refinedAnyValue.parse({ bytesValue: '-w' })).not.toThrow();
+    expect(() => refinedAnyValue.parse({ bytesValue: '-w==' })).not.toThrow();
+    expect(() => refinedAnyValue.parse({ bytesValue: '+w' })).not.toThrow();
+    expect(() => refinedAnyValue.parse({ bytesValue: '+w==' })).not.toThrow();
+    expect(() => refinedAnyValue.parse({ bytesValue: 'A' })).toThrow(z.ZodError);
+    expect(() => refinedAnyValue.parse({ bytesValue: 'AQID=' })).toThrow(z.ZodError);
   });
 });

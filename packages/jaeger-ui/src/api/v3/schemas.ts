@@ -153,6 +153,19 @@ const doubleValue = z
   .transform(Number);
 
 // Circular AnyValue: lazy defers evaluation so forward refs are safe.
+// ProtoJSON bytes accept both the standard and URL-safe base64 alphabets,
+// with or without padding, so validate the character set and length instead
+// of using z.string().base64(), which only accepts the padded standard form.
+const bytesValue = z
+  .string()
+  .regex(/^[A-Za-z0-9+/=_-]*$/)
+  .refine(value => {
+    const padding = value.length - value.replace(/=+$/, '').length;
+    const unpadded = value.length - padding;
+    // A length of 1 mod 4 can never be valid base64, and any padding must
+    // complete the final group of four.
+    return unpadded % 4 !== 1 && (padding === 0 || (unpadded + padding) % 4 === 0);
+  }, 'Invalid base64-encoded string');
 export const refinedAnyValue: z.ZodType<AnyValueWire> = z.lazy(() =>
   z
     .object({
@@ -167,7 +180,7 @@ export const refinedAnyValue: z.ZodType<AnyValueWire> = z.lazy(() =>
       // OTLP/JSON encodes bytes as base64 text: the wire value is always a JSON
       // string and validation never decodes it, so non-UTF8 payloads pass
       // through as opaque strings by design.
-      bytesValue: z.string().base64().optional(),
+      bytesValue: bytesValue.optional(),
     })
     .passthrough()
     .superRefine((val: Record<string, unknown>, ctx) => {
